@@ -135,7 +135,6 @@ export function klussenCss(scope = '.nimbi-shop') {
     //   plek (knop 44, marge 6, tussenruimte 24) is er al zolang er nog geen regels staan.
     `${s} main{min-height:calc(100svh - 56px)}`,
     `${s} .shop-test-notice{position:fixed;left:8px;bottom:8px;z-index:5;max-width:calc(100% - 16px);box-sizing:border-box;padding:4px 10px!important;border-radius:999px;font-size:12px!important;line-height:1.35;text-align:left!important;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.12)}`,
-    `@media (max-width:680px){${s} main div:has(>div[style*="999 1 420px"]):not(:has(>aside)):not(:has(.shop-klus-row)){padding-top:74px}}`,
     // Absoluut geplaatste delen (zoals .shop-sr-only) blijven binnen de winkel: zonder geplaatste voorouder rekent de
     // browser ze tot de hele pagina, die dan breder wordt dan het scherm (Chromium zoomt dan uit).
     `${s}{position:relative}${s} .shop-klus-strip,${s} .shop-klus-footer,${s} .shop-klus-thumbs,${s} .shop-klus-proj-grid{position:relative}`,
@@ -224,12 +223,12 @@ export function klussenCss(scope = '.nimbi-shop') {
       + `${s} .shop-klus-row{grid-template-columns:72px minmax(0,1fr) auto;grid-template-areas:"img main price" "img stock stock" "buy buy buy";gap:6px 12px;padding:12px}`
       + `${s} .shop-klus-row-img{grid-area:img;width:72px;height:72px;align-self:start}${s} .shop-klus-row-main{grid-area:main}${s} .shop-klus-row-price{grid-area:price;align-self:start}`
       + `${s} .shop-klus-row-stock{grid-area:stock;display:flex}${s} .shop-klus-rowbuy{grid-area:buy;justify-content:stretch}`
-      + `${s} .shop-klus-rowadd,${s} .shop-klus-rowlink{flex:1;justify-content:center}${s} .shop-klus-amount{font-size:21px}`
+      + `${s} .shop-klus-rowadd,${s} .shop-klus-rowlink{flex:1;justify-content:center}${s} .shop-klus-amount{font-size:21px}${s} .shop-klus-amount small{display:block;line-height:1.2}${s} .shop-klus-row-title{overflow-wrap:anywhere;hyphens:auto}`
       + `${s} .shop-klus-rowmsg{text-align:left}`
       + '}',
 
     // ── Categoriekop ──
-    `${s} .shop-klus-crumbs{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:13.5px;color:${muted};margin:0 0 14px}`,
+    `${s} .shop-klus-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:13.5px;color:${muted};margin:0 0 14px}`,
     `${s} .shop-klus-crumbs a{color:${muted};text-decoration:none;display:inline-flex;align-items:center;min-height:44px}${s} .shop-klus-crumbs a:hover{color:${ink};text-decoration:underline}`,
     `${s} .shop-klus-crumbs [aria-current]{color:${ink}}`,
     `${s} .shop-klus-cathead{margin:4px 0 26px}`,
@@ -411,7 +410,7 @@ export function klussenCss(scope = '.nimbi-shop') {
     `${s} .shop-klus-footer-bottom{${wrap};display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between;padding-top:20px;padding-bottom:28px;border-top:1px solid color-mix(in srgb,${paper} 16%,transparent);font-size:13px}`,
     `${s} .shop-klus-pay{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}`,
     `${s} .shop-klus-pay li{padding:5px 9px;border:1px solid color-mix(in srgb,${paper} 26%,transparent);font-size:12px;font-weight:600}`,
-    `${s} .shop-klus-legal{display:flex;flex-wrap:wrap;gap:6px 16px;color:color-mix(in srgb,${paper} 66%,transparent)}`,
+    `${s} .shop-klus-legal{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;color:color-mix(in srgb,${paper} 66%,transparent)}`,
     `${s} .shop-klus-legal a{text-decoration:none;display:inline-flex;align-items:center;min-height:44px}${s} .shop-klus-legal button{background:none;border:0;padding:0;min-height:44px;font:inherit;text-decoration:underline;cursor:pointer}`,
     `${s} .shop-klus-settings{display:flex;gap:8px;align-items:center;flex-wrap:wrap}`,
     `${s} .shop-klus-settings select,${s} .shop-klus-settings button{background:transparent!important;color:${paper}!important;border-color:color-mix(in srgb,${paper} 30%,transparent)!important}`,

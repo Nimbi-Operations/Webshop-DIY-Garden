@@ -5,3 +5,4 @@ export { KlussenProductView } from './KlussenProduct';
 export { KlussenProject } from './KlussenProject';
 export { KlussenCategoryHead, renderKlussenSection, KLUSSEN_SECTION_TYPES } from './KlussenSections';
 export { klussenCss as css } from './klussenCss';
+export { variantLabel as keuzeNaam } from './klussenKit';
