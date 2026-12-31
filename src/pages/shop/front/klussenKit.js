@@ -1,5 +1,5 @@
 // Stijl Doe-het-zelf en tuin (layout 'klussen'): pure hulpjes voor kaarten, productpagina en categoriekop. Geen
-// API-verzoeken, geen DOM: los te testen (klussenKit.test.js). Alles werkt met wat het productmodel al heeft
+// API-verzoeken, geen DOM: los te testen. Alles werkt met wat het productmodel al heeft
 // (varianten, kenmerken uit de feed, facetten); er komt niets bij wat de winkel niet zelf weet.
 
 import { tNL, tNLt } from '../../../i18n/tNL';
@@ -7,6 +7,23 @@ import { tNL, tNLt } from '../../../i18n/tNL';
 const clean = (v) => String(v ?? '').trim();
 const uniq = (list) => [...new Set((Array.isArray(list) ? list : []).map(clean).filter(Boolean))];
 const num = (s) => Number(String(s).replace(/\./g, '').replace(',', '.'));
+
+/**
+ * Een klus in stappen uit de tekst van een sectie: alinea's met een lege regel ertussen. De eerste is de inleiding, elke
+ * volgende een stap met op de eerste regel de naam. Een product hoort bij de eerste stap die het eerste woord van zijn
+ * naam noemt; wat nergens bij hoort, staat in rest. → { intro, stappen: [{ titel, tekst, producten }], rest }
+ */
+export function klusStappen(tekst, producten = []) {
+  const [intro = '', ...delen] = String(tekst || '').split(/\n\s*\n/).map(clean).filter(Boolean);
+  const stappen = delen.map((d) => { const [titel, ...r] = d.split('\n').map(clean); return { titel, tekst: r.join(' '), producten: [] }; });
+  const rest = [];
+  for (const p of producten || []) {
+    const woord = (clean(p?.title).toLowerCase().match(/[\p{L}]{4,}/u) || [])[0];
+    const s = woord && stappen.find((x) => `${x.titel} ${x.tekst}`.toLowerCase().includes(woord));
+    if (s) s.producten.push(p); else rest.push(p);
+  }
+  return { intro, stappen, rest };
+}
 
 /** Gaat de keuze tussen varianten over een accu (los of met accu)? */
 export const isAccuChoice = (sizes) => uniq(sizes).some((s) => /accu/i.test(s)) && uniq(sizes).length > 1;

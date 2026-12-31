@@ -17,9 +17,10 @@ import { BuyNowButton, ExpressPayButtons } from '../checkout/ExpressButtons';
 import { ProductQuestionLink } from '../service/ShopService';
 import { CmsBlocks, BrandTeaser } from './CmsViews';
 import { ShopLook } from './proKit';
+import { toonPrijs } from './geld';
 import { merchantHidden } from '../merchantVisibility';
 import { ColorwayChoice } from './ColorwayChoice';
-import { tShop } from './shopTexts';
+import { tShop, winkelWoord } from './shopTexts';
 import { deliveryText as estimateText, returnCheckText } from '../levering';
 import { productAlt } from '../legal/a11y';
 import { ReportLink } from '../legal/LegalPages';
@@ -30,6 +31,7 @@ import { variantLabel, unitPrice, unitPriceText, specHighlights, attrOf, splitLi
 import { KlussenCalculator, KlussenProjectNeeds } from './KlussenProject';
 import { KlussenProductGrid } from './KlussenCards';
 import { useChosenStore } from './KlussenChrome';
+import { nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
 
 const enc = encodeURIComponent;
 function nav(go, to) { return (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go(to); }; }
@@ -78,8 +80,7 @@ export function KlussenProductView(props) {
   const hasVideo = !!videoMode(extras?.video);
   const images = Array.isArray(props.images) ? props.images : (p.images || []);
   const cur = images[img] || images[0];
-  const price = variant?.price ?? base?.price;
-  const list = variant ? variant.list_price : base?.list_price;
+  const { price, list, from } = toonPrijs(sizeVariants, variant, base); // nog niets gekozen en de prijzen verschillen: "vanaf"
   const onSale = list != null && price != null && Number(list) > Number(price) + 0.004;
   const pct = onSale ? Math.round((1 - Number(price) / Number(list)) * 100) : 0;
   const unit = unitPriceText(unitPrice(price, variant?.size || base?.size), eur);
@@ -150,7 +151,7 @@ export function KlussenProductView(props) {
           )}
           <div className="shop-klus-pricebox">
             <div className="shop-klus-pricerow">
-              <span className="shop-klus-pdp-price" data-sale={onSale ? '1' : '0'}>{eur(price)}</span>
+              <span className="shop-klus-pdp-price" data-sale={onSale ? '1' : '0'}>{nieuw() && (from && <small className="shop-vanaf">{tNL("vanaf")} </small>)}{eur(price)}</span>
               {onSale && <s><span className="shop-sr-only">{tNL("Oude prijs")} </span>{eur(list)}</s>}
             </div>
             <div className="shop-klus-pricenote">{unit ? <>{unit}<span aria-hidden="true">, </span></> : null}{tNL("inclusief btw")}</div>
@@ -168,7 +169,7 @@ export function KlussenProductView(props) {
                   <button key={v.sku_ref} type="button" className="shop-klus-option" aria-pressed={on} disabled={!orderable} onClick={() => { setVariant(v); setErr(null); }}>
                     <span className="shop-klus-radio" aria-hidden="true" />
                     <span className="shop-klus-option-name">
-                      {dot && <i aria-hidden="true" style={{ background: dot }} />}
+                      {dot && <i aria-hidden="true" data-kleur="" style={{ background: dot }} />}
                       {[v.size, colorways.length ? null : v.color].filter(Boolean).join(', ') || tNL("Standaard")}
                     </span>
                     <span className="shop-klus-option-stock" data-state={v.in_stock ? 'in' : 'out'}>{v.in_stock ? tNL("Op voorraad") : preorder ? tNL("Vooruitbestellen") : tNL("Uitverkocht")}</span>
@@ -188,7 +189,7 @@ export function KlussenProductView(props) {
               <output aria-live="polite">{qty}</output>
               <button type="button" onClick={() => setQty(Math.min(maxQty, qty + 1))} disabled={qty >= maxQty} aria-label={tNL("Eén meer")}>+</button>
             </div>
-            <button type="button" className="shop-klus-add" onClick={add}>{tNL("In winkelwagen")}</button>
+            <button type="button" className="shop-klus-add" onClick={add}>{(nieuw() ? !variant && sizeVariants.length > 1 ? tNL("Kies uitvoering") : winkelWoord("In winkelwagen") : tNL("In winkelwagen"))}</button>
           </div>
           <p className="shop-klus-stockline" data-state={level}>
             <span>{stockText}</span>

@@ -6,10 +6,13 @@
 // Opmaak: front/klussenCss.js.
 
 import React, { useContext, useEffect, useRef, useState } from 'react';
+import { fotoSoort } from './fotoSoort';
 import { tNL, tNLt } from '../../../i18n/tNL';
 import { ShopLook, cardBadges, productImg } from './proKit';
 import { productPath } from '../productPath';
 import { variantSummary, unitPrice, unitPriceText, artNr, sizedSrc, srcSetOf } from './klussenKit';
+import { nieuw } from './vorm'; // vorige of nieuwe vorm van de winkel
+import { vanafPrijs } from './geld';
 
 const MAX = 20; // zoveel per regel neemt de winkelwagen aan
 const multi = (p) => (p.sizes || []).length > 1 || (p.colors || []).length > 1;
@@ -34,7 +37,8 @@ function RowBuy({ p, go, root }) {
   useEffect(() => () => clearTimeout(timer.current), []);
   const to = productPath(p);
   if (p.in_stock === false) return <div className="shop-klus-rowbuy"><a className="shop-klus-rowlink" href={`${root}${to}`} onClick={nav(go, to)}>{tNL("Bekijken")}</a></div>;
-  if (multi(p) || !api || !addLines) return <div className="shop-klus-rowbuy"><a className="shop-klus-rowlink" href={`${root}${to}`} onClick={nav(go, to)}>{tNL("Kies uitvoering")}</a></div>;
+  if (multi(p) || vanafPrijs(p) || !api || !addLines) // een duurdere uitvoering: eerst laten kiezen, nooit stil de eerste in de wagen leggen
+    return <div className="shop-klus-rowbuy"><a className="shop-klus-rowlink" href={`${root}${to}`} onClick={nav(go, to)}>{tNL("Kies uitvoering")}</a></div>;
   const add = async () => {
     setState('busy');
     try {
@@ -65,13 +69,13 @@ function KlusRow({ p, i, go, onPick, root, money }) {
   const badge = cardBadges(p)[0] || null;
   const to = productPath(p);
   const sale = !!(p.list_price && Number(p.list_price) > Number(p.price || 0));
-  const from = Number(p.price_max) > Number(p.price) + 0.004;
+  const from = vanafPrijs(p);
   const variants = variantSummary(p.sizes);
   const unit = from ? null : unitPriceText(unitPrice(p.price, (p.sizes || [])[0] || p.title), money);
   const open = (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); if (onPick) onPick(p, i); go(to); };
   return (
     <li className="shop-klus-row" data-out={p.in_stock === false ? '1' : '0'}>
-      <a className="shop-klus-row-img" href={`${root}${to}`} onClick={open} tabIndex={-1} aria-hidden="true">{img && <img src={sizedSrc(img, 160)} srcSet={srcSetOf(img, 320)} sizes="72px" alt="" width="72" height="72" loading="lazy" decoding="async" />}</a>
+      <a className="shop-klus-row-img" href={`${root}${to}`} onClick={open} tabIndex={-1} aria-hidden="true">{img && <img onLoad={nieuw() ? fotoSoort : undefined} src={sizedSrc(img, 160)} srcSet={srcSetOf(img, 320)} sizes="72px" alt="" width="72" height="72" loading="lazy" decoding="async" />}</a>
       <div className="shop-klus-row-main">
         <a className="shop-klus-row-title" href={`${root}${to}`} onClick={open}>{p.title}</a>
         <div className="shop-klus-row-meta">

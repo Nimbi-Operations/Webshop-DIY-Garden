@@ -4,7 +4,7 @@
 //   die naar /producten?kenmerk=project=... linkt opent de materiaallijst met calculator (KlussenProject);
 // - product_carousel: geen carrousel maar een prijstabel met regels om direct toe te voegen (KlussenCards);
 // - category_tiles 'below': de afdelingen als register (naam, aantal, de eerste soorten), zonder grote foto's;
-// - hero: een smalle grafiet band met titel en knop (foto klein ernaast), geen paginagrote foto;
+// - hero: een grafiet vlak met titel en knop, de foto ernaast tot de rand (zonder foto en in de vorige vorm een smalle band);
 // - usp_bar: niet op de homepage, de beloftes staan in de footer van elke pagina.
 // KlussenCategoryHead: kop van een productoverzicht met kruimelpad, titel, de soorten als register en snelle
 // filters uit de facetten. Opmaak: front/klussenCss.js.
@@ -18,8 +18,12 @@ import { fmtCount } from './proKit';
 import { tShop } from './shopTexts';
 import { findTrail, quickFilters, sizedSrc, srcSetOf } from './klussenKit';
 import { KlussenProductGrid } from './KlussenCards';
+import { KlusVerhaal } from './KlussenProject';
+import { nieuw } from './vorm';
 
 export const KLUSSEN_SECTION_TYPES = ['hero', 'category_tiles', 'usp_bar', 'product_carousel'];
+/** Tekst met een foto en een link naar een project: in de nieuwe vorm de klus van begin tot eind. */
+export const isKlusVerhaal = (sec) => nieuw() && sec?.type === 'text_image' && !!safeImg(sec.settings?.image) && !!projectOf(sec.settings?.link);
 /** Staat de winkel in de stijl Doe-het-zelf en tuin (dan krijgen deze secties de eigen vorm)? */
 export const isKlussen = (theme) => theme?.layout?.header === 'klussen';
 /** Projectnaam uit een link naar /producten?kenmerk=project=<naam>, anders null. */
@@ -35,6 +39,18 @@ export function KlusHero({ s, root, go, first = false }) {
   const img = safeImg(s.image);
   const H = first ? 'h1' : 'h2';
   if (!img && !s.title) return null;
+  if (nieuw() && img) {
+    return (
+      <section className="shop-klus-opening">
+        <div className="shop-klus-opening-tekst">
+          {s.title && <H className="shop-klus-display">{s.title}</H>}
+          {s.text && <p>{s.text}</p>}
+          {s.button_label && linkHref(s.button_link) && <ThemeLink link={s.button_link} root={root} go={go} className="shop-klus-btn">{s.button_label}</ThemeLink>}
+        </div>
+        <img src={sizedSrc(img, 1280)} srcSet={srcSetOf(img)} sizes="(max-width: 800px) 100vw, 62vw" alt={s.image_alt || ''} width="1600" height="1000" fetchpriority={first ? 'high' : undefined} />
+      </section>
+    );
+  }
   return (
     <section className="shop-klus-band" data-img={img ? '1' : '0'}>
       <div className="shop-klus-band-inner">
@@ -139,6 +155,7 @@ export function renderKlussenSection(sec, i, { api, root, go, first = false }) {
     case 'hero': return <KlusHero key={k} s={s} root={root} go={go} first={first} />;
     case 'category_tiles': return s.style === 'overlay' ? <Projects key={k} api={api} s={s} root={root} go={go} first={first} /> : <Register key={k} api={api} s={s} root={root} go={go} />;
     case 'product_carousel': return <DealTable key={k} api={api} s={s} root={root} go={go} />;
+    case 'text_image': return <KlusVerhaal key={k} api={api} s={s} name={projectOf(s.link)} root={root} go={go} />;
     case 'usp_bar': return null; // staat in de footer
     default: return null;
   }

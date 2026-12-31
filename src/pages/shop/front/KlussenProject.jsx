@@ -5,11 +5,12 @@
 // eronder om zelf aan te vinken. Alles in het mandje legt de aangevinkte regels in één keer in de winkelwagen.
 // Ook hier: de calculator op de productpagina, "Nodig voor dit project" en Mijn projecten (bewaard in deze browser).
 
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useId, useMemo, useState } from 'react';
 import { tNL, tNLt } from '../../../i18n/tNL';
 import { ShopLook, productImg } from './proKit';
 import { productPath } from '../productPath';
-import { parseVerbruik, packSize, needFor, planPacks, amountText, artNr, attrOf, sizedSrc, srcSetOf } from './klussenKit';
+import { safeImg } from './themeKit';
+import { klusStappen, parseVerbruik, packSize, needFor, planPacks, amountText, artNr, attrOf, sizedSrc, srcSetOf } from './klussenKit';
 import { QtyStepper } from './KlussenCards';
 
 const MAX = 20;
@@ -240,6 +241,87 @@ export function KlussenCalculator({ p, money, onApply }) {
         <div><dt>{tNL("Verpakkingen")}</dt><dd><PacksText packs={plan.packs} />{plan.cost > 0 && <> <span className="shop-klus-muted">({money(plan.cost)})</span></>}</dd></div>
       </dl>
       {single && single.count <= MAX && <button type="button" className="shop-klus-btn-line" onClick={() => onApply(single.variant, single.count)}>{tNLt`${single.count} × ${single.variant.size || tNL("stuk")} kiezen`}</button>}
+    </section>
+  );
+}
+
+/**
+ * Een klus van begin tot eind op de voorpagina (sectie Tekst met afbeelding met een link naar een project): grote foto,
+ * de maat, en de stappen op volgorde met bij elke stap het materiaal en hoeveel ervan nodig is.
+ */
+export function KlusVerhaal({ api, s, name, root = '', go }) {
+  const { addLines, money } = useContext(ShopLook);
+  const id = useId();
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    let live = true;
+    api(`/products?${new URLSearchParams({ attr_key: 'project', attr_value: name, limit: '12' })}`).then((d) => { if (live) setItems(d?.products || []); }).catch(() => {});
+    return () => { live = false; };
+  }, [api, name]);
+  const details = useDetails(api, items.map((p) => p.ref));
+  const producten = items.map((p) => (details[p.ref] ? { ...details[p.ref], ref: p.ref, image: details[p.ref].images?.[0] || p.image } : p));
+  const klaar = items.length > 0 && Object.keys(details).length > 0;
+  const { intro, stappen } = klusStappen(s.text, producten);
+  const unit = !klaar || producten.some((p) => parseVerbruik(attrOf(p.attributes, 'verbruik'))?.base === 'm2') ? 'm2' : 'm';
+  const [maat, setMaat] = useState(20);
+  const [msg, setMsg] = useState(null);
+  const [bezig, setBezig] = useState(false);
+  // Gereedschap en toebehoren zonder verbruik: één stuk.
+  const regel = (p) => {
+    const x = planFor(p, Number(maat) || 0, null);
+    const v = !x.v && (p.variants || []).find((y) => y.in_stock);
+    return v ? { ...x, packs: [{ variant: v, count: 1 }], cost: Number(v.price) } : x;
+  };
+  const plannen = klaar ? stappen.flatMap((st) => st.producten).map(regel) : [];
+  const van = (p) => plannen.find((x) => x.p.ref === p.ref);
+  const lines = plannen.flatMap((x) => x.packs.map((k) => ({ ref: x.p.ref, sku_ref: k.variant.sku_ref, quantity: Math.min(MAX, k.count) })));
+  const alles = async () => {
+    setBezig(true); setMsg(null);
+    try { await addLines(lines); setMsg('ok'); } catch (e) { setMsg(e.message || tNL("Er ging iets mis.")); }
+    setBezig(false);
+  };
+  const heel = projectPath(name);
+  return (
+    <section className="shop-klus-verhaal" aria-labelledby={id}>
+      <img className="shop-klus-verhaal-foto" src={sizedSrc(safeImg(s.image), 1280)} srcSet={srcSetOf(safeImg(s.image), 1920)} sizes="100vw" alt={s.image_alt || ''} width="1440" height="600" loading="lazy" decoding="async" />
+      <div className="shop-klus-verhaal-in">
+        <div className="shop-klus-verhaal-kop">
+          <div>
+            <h2 id={id} className="shop-klus-display">{s.title || name}</h2>
+            {intro && <p>{intro}</p>}
+          </div>
+          <div className="shop-klus-verhaal-reken">
+            <SizeInput unit={unit} value={maat} onChange={setMaat} id={`${id}-maat`} />
+            <p className="shop-klus-verhaal-som"><span>{tNL("Totaal")}</span> <strong>{klaar ? money(plannen.reduce((t, x) => t + x.cost, 0)) : ''}</strong></p>
+            <button type="button" className="shop-klus-add" onClick={alles} disabled={bezig || !lines.length || !addLines}>{tNL("Alles in het mandje")}</button>
+          </div>
+          <p className="shop-klus-verhaal-msg" role="status">
+            {msg === 'ok' ? <>{tNLt`${lines.length} regels in je winkelwagen.`} <a href={`${root}/winkelwagen`} onClick={nav(go, '/winkelwagen')}>{tNL("Naar winkelwagen")}</a></> : msg}
+            {plannen.some((x) => x.packs.some((k) => k.count > MAX)) && msg !== 'ok' ? tNL("Online bestel je tot 20 verpakkingen per artikel.") : null}
+          </p>
+        </div>
+        {stappen.length > 0 && (
+          <ol className="shop-klus-verhaal-stappen" style={{ '--n': Math.min(4, stappen.length) }}>
+            {stappen.map((st, i) => (
+              <li key={st.titel}>
+                <span className="shop-klus-verhaal-nr" aria-hidden="true">{i + 1}</span>
+                <h3 className="shop-klus-display">{st.titel}</h3>
+                {st.tekst && <p>{st.tekst}</p>}
+                {st.producten.map((p) => {
+                  const x = van(p); const img = productImg(p.image);
+                  return (
+                    <a key={p.ref} className="shop-klus-verhaal-product" href={`${root}${productPath(p)}`} onClick={nav(go, productPath(p))}>
+                      <span className="shop-klus-verhaal-pfoto">{img && <img src={sizedSrc(img, 320)} srcSet={srcSetOf(img, 480)} sizes="96px" alt="" width="96" height="96" loading="lazy" decoding="async" />}</span>
+                      <span className="shop-klus-verhaal-pnaam"><b>{p.title}</b>{x && <PacksText packs={x.packs} />}{x && x.cost > 0 && <strong>{money(x.cost)}</strong>}</span>
+                    </a>
+                  );
+                })}
+              </li>
+            ))}
+          </ol>
+        )}
+        <a className="shop-klus-more shop-klus-verhaal-meer" href={`${root}${heel}`} onClick={nav(go, heel)}>{s.button_label || tNL("Alles bekijken")}<span className="shop-sr-only"> {name}</span></a>
+      </div>
     </section>
   );
 }
